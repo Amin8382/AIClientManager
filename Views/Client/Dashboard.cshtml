@@ -1,0 +1,613 @@
+﻿@model List<AIClientManager.Models.Client>
+@using System.Text.Json
+
+<div class="fade-in">
+    <!-- Debug Info (Remove after fixing) -->
+    <div style="background: #fef3c7; padding: 0.5rem; border-radius: 4px; margin-bottom: 1rem; font-size: 0.9rem;">
+        <strong>Debug Info:</strong>
+        Total: @ViewBag.Total |
+        High: @ViewBag.High |
+        Medium: @ViewBag.Medium |
+        Low: @ViewBag.Low |
+        Model Count: @(Model?.Count ?? 0)
+    </div>
+
+    <!-- Header -->
+    <div class="card">
+        <div class="card-header">
+            <h1 class="card-title"><i class="fas fa-chart-line"></i> AI Client Analytics Dashboard</h1>
+            <div>
+                <a href="/Client" class="btn btn-outline">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+                <button onclick="showExportMessage()" class="btn btn-secondary">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0;">
+        <!-- Total Clients Card -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 4px solid #2563eb;">
+            <div style="font-size: 0.9rem; color: #64748b; margin-bottom: 0.5rem;">Total Clients</div>
+            <div style="font-size: 2.5rem; font-weight: 700; color: #1e293b;">@(ViewBag.Total ?? 0)</div>
+            <div style="color: #64748b; margin-top: 0.5rem;">
+                <i class="fas fa-users"></i> All clients
+            </div>
+        </div>
+
+        <!-- High Priority Card -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 4px solid #dc2626;">
+            <div style="font-size: 0.9rem; color: #64748b; margin-bottom: 0.5rem;">High Priority</div>
+            <div style="font-size: 2.5rem; font-weight: 700; color: #dc2626;">@(ViewBag.High ?? 0)</div>
+            <div style="color: #dc2626; margin-top: 0.5rem;">
+                <i class="fas fa-exclamation-triangle"></i> Needs attention
+            </div>
+        </div>
+
+        <!-- Medium Priority Card -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 4px solid #d97706;">
+            <div style="font-size: 0.9rem; color: #64748b; margin-bottom: 0.5rem;">Medium Priority</div>
+            <div style="font-size: 2.5rem; font-weight: 700; color: #d97706;">@(ViewBag.Medium ?? 0)</div>
+            <div style="color: #d97706; margin-top: 0.5rem;">
+                <i class="fas fa-eye"></i> Monitor
+            </div>
+        </div>
+
+        <!-- Low Priority Card -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 4px solid #059669;">
+            <div style="font-size: 0.9rem; color: #64748b; margin-bottom: 0.5rem;">Low Priority</div>
+            <div style="font-size: 2.5rem; font-weight: 700; color: #059669;">@(ViewBag.Low ?? 0)</div>
+            <div style="color: #059669; margin-top: 0.5rem;">
+                <i class="fas fa-check-circle"></i> On track
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 2rem 0;">
+        <!-- Left Chart -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <h3 style="margin-bottom: 1rem; color: #1e293b;">
+                <i class="fas fa-chart-pie"></i> Priority Distribution
+            </h3>
+            <canvas id="priorityChart" height="200"></canvas>
+            <div id="priorityChartMessage" style="display: none; text-align: center; padding: 1rem; color: #94a3b8;">
+                <i class="fas fa-chart-pie" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No client data yet. Add clients to see priority distribution.</p>
+            </div>
+        </div>
+
+        <!-- Right Chart -->
+        <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <h3 style="margin-bottom: 1rem; color: #1e293b;">
+                <i class="fas fa-chart-bar"></i> Keywords Cloud
+            </h3>
+            <canvas id="keywordsChart" height="200"></canvas>
+            <div id="keywordsChartMessage" style="display: none; text-align: center; padding: 1rem; color: #94a3b8;">
+                <i class="fas fa-key" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <p>No keywords yet. Add clients with notes to generate keywords.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent AI Analysis -->
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-robot"></i> Recent AI Analysis</h2>
+            <span style="color: #64748b; font-size: 0.9rem;">
+                Powered by Smart AI Engine
+            </span>
+        </div>
+
+        <div style="padding-left: 30px; position: relative;">
+            <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #e2e8f0;"></div>
+
+            @{
+                var recentClients = Model?.OrderByDescending(c => c.CreatedAt).Take(4).ToList() ?? new List<AIClientManager.Models.Client>();
+            }
+
+            @if (recentClients.Any())
+            {
+                @foreach (var client in recentClients)
+                {
+                    <div style="position: relative; margin-bottom: 1.5rem; padding-left: 20px;">
+                        <div style="position: absolute; left: -6px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #2563eb;"></div>
+
+                        <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">
+                            @client.CreatedAt.ToString("MMM dd, HH:mm")
+                        </div>
+
+                        <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border-left: 3px solid #2563eb;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong>@client.Name</strong>
+                                <span class="badge @(client.Priority == "High" ? "badge-high" : client.Priority == "Medium" ? "badge-medium" : "badge-low")">
+                                    @client.Priority
+                                </span>
+                            </div>
+
+                            <p style="margin: 0.5rem 0; font-size: 0.9rem;">
+                                @client.Summary
+                            </p>
+
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                @if (client.Keywords != null)
+                                {
+                                    @foreach (var keyword in client.Keywords.Take(4))
+                                    {
+                                        <span style="background: #e2e8f0; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; color: #475569;">
+                                            #@keyword
+                                        </span>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div style="text-align: center; padding: 2rem; color: #94a3b8;">
+                    <i class="fas fa-robot" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                    <p>No AI analysis yet. Add clients with notes to see AI insights.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- All Clients Table -->
+    @if (Model != null && Model.Any())
+    {
+        <div class="card" style="margin-top: 2rem;">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fas fa-list"></i> All Clients</h2>
+                <div style="color: #64748b; font-size: 0.9rem;">
+                    <i class="fas fa-sort"></i> Sorted by priority (High → Medium → Low)
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Priority</th>
+                            <th>Company</th>
+                            <th>AI Summary</th>
+                            <th>Keywords</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            var sortedClients = Model
+                            .OrderByDescending(c => c.Priority == "High")
+                            .ThenByDescending(c => c.Priority == "Medium")
+                            .ThenBy(c => c.Priority == "Low")
+                            .ToList();
+                        }
+
+                        @foreach (var client in sortedClients)
+                        {
+                            <tr>
+                                <td style="font-weight: 600;">@client.Name</td>
+                                <td>
+                                    @if (client.Priority == "High")
+                                    {
+                                        <span class="badge badge-high">
+                                            <i class="fas fa-exclamation-circle"></i> High
+                                        </span>
+                                    }
+                                    else if (client.Priority == "Medium")
+                                    {
+                                        <span class="badge badge-medium">
+                                            <i class="fas fa-info-circle"></i> Medium
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-low">
+                                            <i class="fas fa-check-circle"></i> Low
+                                        </span>
+                                    }
+                                </td>
+                                <td>@client.Company</td>
+                                <td style="max-width: 300px; font-size: 0.9rem;">
+                                    @if (!string.IsNullOrEmpty(client.Summary))
+                                    {
+                                        @client.Summary
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #94a3b8; font-style: italic;">No analysis</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                        @if (client.Keywords != null)
+                                        {
+                                            @foreach (var keyword in client.Keywords.Take(3))
+                                            {
+                                                <span style="background: #e2e8f0; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem;">
+                                                    @keyword
+                                                </span>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <!-- Tips Section -->
+    <div style="text-align: center; margin-top: 2rem; color: #64748b; font-size: 0.9rem;">
+        <div style="background: #f0f9ff; padding: 1.5rem; border-radius: 12px;">
+            <h3 style="color: #2563eb; margin-bottom: 1rem;">
+                <i class="fas fa-lightbulb"></i> How to get better AI analysis:
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; text-align: left;">
+                <div style="background: white; padding: 1rem; border-radius: 8px;">
+                    <i class="fas fa-pen" style="color: #2563eb;"></i>
+                    <strong>Add details:</strong> Write longer notes (100+ characters)
+                </div>
+                <div style="background: white; padding: 1rem; border-radius: 8px;">
+                    <i class="fas fa-key" style="color: #2563eb;"></i>
+                    <strong>Use keywords:</strong> "urgent", "contract", "meeting", "proposal"
+                </div>
+                <div style="background: white; padding: 1rem; border-radius: 8px;">
+                    <i class="fas fa-industry" style="color: #2563eb;"></i>
+                    <strong>Mention industry:</strong> "tech", "healthcare", "finance"
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Charts - FIXED VERSION -->
+<script>
+    // Wait for DOM to be fully loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Dashboard loaded - Initializing charts...');
+
+        // Check if Chart.js is properly loaded
+        if (typeof Chart === 'undefined') {
+            console.error('❌ CRITICAL ERROR: Chart.js is not loaded!');
+            alert('Chart library failed to load. Please check your internet connection.');
+            return;
+        }
+
+        console.log('✅ Chart.js loaded successfully! Version:', Chart.version);
+
+        // Get data from ViewBag - with safe defaults
+        const highCount = @(ViewBag.High ?? 0);
+        const mediumCount = @(ViewBag.Medium ?? 0);
+        const lowCount = @(ViewBag.Low ?? 0);
+        const totalClients = @(ViewBag.Total ?? 0);
+
+        console.log('📊 Chart Data:', {
+            high: highCount,
+            medium: mediumCount,
+            low: lowCount,
+            total: totalClients
+        });
+
+        // 1. PRIORITY DISTRIBUTION CHART (Doughnut)
+        const priorityCanvas = document.getElementById('priorityChart');
+        const priorityMessage = document.getElementById('priorityChartMessage');
+
+        if (priorityCanvas) {
+            if (totalClients > 0) {
+                try {
+                    console.log('Creating priority chart...');
+                    const ctx = priorityCanvas.getContext('2d');
+
+                    // Destroy existing chart if it exists
+                    if (priorityCanvas.chart) {
+                        priorityCanvas.chart.destroy();
+                    }
+
+                    priorityCanvas.chart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['🔴 High Priority', '🟡 Medium Priority', '🟢 Low Priority'],
+                            datasets: [{
+                                data: [highCount, mediumCount, lowCount],
+                                backgroundColor: [
+                                    '#dc2626', // Red for High
+                                    '#d97706', // Orange for Medium
+                                    '#059669'  // Green for Low
+                                ],
+                                borderColor: [
+                                    '#b91c1c',
+                                    '#b45309',
+                                    '#047857'
+                                ],
+                                borderWidth: 2,
+                                hoverOffset: 15
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '60%',
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        padding: 20,
+                                        font: {
+                                            size: 12,
+                                            family: 'Inter'
+                                        },
+                                        color: '#1e293b'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                                    titleColor: '#f8fafc',
+                                    bodyColor: '#f8fafc',
+                                    borderColor: '#475569',
+                                    borderWidth: 1,
+                                    callbacks: {
+                                        label: function(context) {
+                                            const label = context.label.replace('🔴 ', '').replace('🟡 ', '').replace('🟢 ', '');
+                                            const value = context.raw || 0;
+                                            const percentage = totalClients > 0 ?
+                                                ((value / totalClients) * 100).toFixed(1) : 0;
+                                            return `${label}: ${value} (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            },
+                            animation: {
+                                animateScale: true,
+                                animateRotate: true,
+                                duration: 1000
+                            }
+                        }
+                    });
+
+                    console.log('✅ Priority chart created successfully!');
+                    priorityCanvas.style.display = 'block';
+                    if (priorityMessage) priorityMessage.style.display = 'none';
+
+                } catch (error) {
+                    console.error('❌ Error creating priority chart:', error);
+                    if (priorityMessage) {
+                        priorityMessage.style.display = 'block';
+                        priorityMessage.innerHTML = `
+                            <i class="fas fa-exclamation-triangle" style="font-size: 2rem; color: #dc2626; margin-bottom: 0.5rem;"></i>
+                            <p>Chart error: ${error.message}</p>
+                        `;
+                    }
+                    priorityCanvas.style.display = 'none';
+                }
+            } else {
+                // No data - show message
+                console.log('No client data for chart');
+                if (priorityMessage) {
+                    priorityMessage.style.display = 'block';
+                    priorityCanvas.style.display = 'none';
+                }
+            }
+        }
+
+        // 2. KEYWORDS BAR CHART
+        const keywordsCanvas = document.getElementById('keywordsChart');
+        const keywordsMessage = document.getElementById('keywordsChartMessage');
+
+        if (keywordsCanvas) {
+            // Collect all keywords from model
+            const allKeywords = [];
+
+            @if (Model != null)
+            {
+                    foreach (var client in Model)
+                    {
+                            if (client.Keywords != null)
+                            {
+                                    foreach (var keyword in client.Keywords)
+                                    {
+                                            if (!string.IsNullOrEmpty(keyword))
+                                            {
+                                                    // Escape special characters
+                                                    var safeKeyword = keyword.Replace("'", "\\'").Replace("\"", "\\\"");
+                                                    <text>allKeywords.push('@Html.Raw(safeKeyword)');</text>
+                                            }
+                                    }
+                            }
+                    }
+            }
+
+            console.log('📋 Collected keywords:', allKeywords);
+
+            // Count keyword frequency
+            const keywordCounts = {};
+            allKeywords.forEach(keyword => {
+                if (keyword && keyword.trim() !== '') {
+                    const cleanKeyword = keyword.trim().toLowerCase();
+                    keywordCounts[cleanKeyword] = (keywordCounts[cleanKeyword] || 0) + 1;
+                }
+            });
+
+            // Get top 8 keywords sorted by frequency
+            const sortedKeywords = Object.entries(keywordCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+
+            console.log('📈 Sorted keywords for chart:', sortedKeywords);
+
+            if (sortedKeywords.length > 0) {
+                try {
+                    console.log('Creating keywords chart...');
+                    const ctx = keywordsCanvas.getContext('2d');
+
+                    // Destroy existing chart if it exists
+                    if (keywordsCanvas.chart) {
+                        keywordsCanvas.chart.destroy();
+                    }
+
+                    const keywordLabels = sortedKeywords.map(k => k[0]);
+                    const keywordData = sortedKeywords.map(k => k[1]);
+
+                    // Generate colors based on frequency
+                    const backgroundColors = keywordData.map((count, index) => {
+                        const intensity = 0.7 + (0.3 * (index / keywordData.length));
+                        return `rgba(37, 99, 235, ${intensity})`;
+                    });
+
+                    keywordsCanvas.chart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: keywordLabels,
+                            datasets: [{
+                                label: 'Keyword Frequency',
+                                data: keywordData,
+                                backgroundColor: backgroundColors,
+                                borderColor: '#1d4ed8',
+                                borderWidth: 1,
+                                borderRadius: 6,
+                                hoverBackgroundColor: '#1d4ed8'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: {
+                                    display: false
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            const count = context.raw;
+                                            const percentage = allKeywords.length > 0 ?
+                                                ((count / allKeywords.length) * 100).toFixed(1) : 0;
+                                            return `Frequency: ${count} (${percentage}% of all keywords)`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        stepSize: 1,
+                                        precision: 0
+                                    },
+                                    grid: {
+                                        color: '#e2e8f0'
+                                    }
+                                },
+                                y: {
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        font: {
+                                            size: 12,
+                                            family: 'Inter'
+                                        },
+                                        color: '#475569'
+                                    }
+                                }
+                            },
+                            animation: {
+                                duration: 1500,
+                                easing: 'easeOutQuart'
+                            }
+                        }
+                    });
+
+                    console.log('✅ Keywords chart created successfully!');
+                    keywordsCanvas.style.display = 'block';
+                    if (keywordsMessage) keywordsMessage.style.display = 'none';
+
+                } catch (error) {
+                    console.error('❌ Error creating keywords chart:', error);
+                    if (keywordsMessage) {
+                        keywordsMessage.style.display = 'block';
+                        keywordsMessage.innerHTML = `
+                            <i class="fas fa-exclamation-triangle" style="font-size: 2rem; color: #dc2626; margin-bottom: 0.5rem;"></i>
+                            <p>Chart error: ${error.message}</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Keywords found: ${allKeywords.length}</p>
+                        `;
+                    }
+                    keywordsCanvas.style.display = 'none';
+                }
+            } else {
+                // No keywords data
+                console.log('No keywords data for chart');
+                if (keywordsMessage) {
+                    keywordsMessage.style.display = 'block';
+                    keywordsCanvas.style.display = 'none';
+
+                    // If there are clients but no keywords, suggest adding some
+                    if (totalClients > 0) {
+                        keywordsMessage.innerHTML = `
+                            <i class="fas fa-key" style="font-size: 2rem; color: #94a3b8; margin-bottom: 0.5rem;"></i>
+                            <p>No keywords found in client notes.</p>
+                            <p style="font-size: 0.9rem;">Try adding keywords like: urgent, meeting, contract, proposal</p>
+                            <button onclick="location.reload()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        `;
+                    }
+                }
+            }
+        }
+
+        // 3. ADDITIONAL DEBUG INFO
+        console.log('=== DASHBOARD INITIALIZATION COMPLETE ===');
+        console.log('Model count:', @(Model?.Count ?? 0));
+        console.log('ViewBag values:', {
+            High: @ViewBag.High,
+            Medium: @ViewBag.Medium,
+            Low: @ViewBag.Low,
+            Total: @ViewBag.Total
+        });
+
+        // Check if any client has keywords
+        const hasKeywords = @(Model?.Any(c => c.Keywords != null && c.Keywords.Count > 0).ToString().ToLower() ?? "false");
+        console.log('Any client has keywords:', hasKeywords);
+    });
+
+    // Export function
+    function showExportMessage() {
+        if (@(ViewBag.Total ?? 0) === 0) {
+            alert('📊 No data to export yet. Add clients first!');
+            return;
+        }
+
+        const exportOptions = `📊 Dashboard Export Options:\n\n` +
+                             `1️⃣ Browser Print (Ctrl+P) → Save as PDF\n` +
+                             `2️⃣ Screenshot (F12 → Screenshot tool)\n` +
+                             `3️⃣ Copy data to clipboard\n\n` +
+                             `📈 Total Clients: @ViewBag.Total\n` +
+                             `🔴 High Priority: @ViewBag.High\n` +
+                             `🟡 Medium Priority: @ViewBag.Medium\n` +
+                             `🟢 Low Priority: @ViewBag.Low`;
+
+        if (confirm(exportOptions + '\n\nOpen print dialog?')) {
+            window.print();
+        }
+    }
+
+    // Auto-refresh dashboard every 60 seconds if data is present
+    @if (ViewBag.Total > 0)
+    {
+            <text>
+            setTimeout(() => {
+                if (confirm('Refresh dashboard data?')) {
+                    location.reload();
+                }
+            }, 60000);
+            </text>
+    }
+</script>

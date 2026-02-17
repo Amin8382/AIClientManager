@@ -1,0 +1,367 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AI Client Manager</title>
+
+    <!-- CSS Links -->
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- 🔥 CRITICAL: ADD CHART.JS LIBRARY FOR DASHBOARD -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --light: #f8fafc;
+            --dark: #1e293b;
+            --gray: #94a3b8;
+            --gray-light: #e2e8f0;
+            --border-radius: 12px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            padding: 1.2rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .navbar-brand {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .navbar-brand i {
+                font-size: 2rem;
+            }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Fade-in animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 3rem;
+            padding: 1.5rem 0;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #64748b;
+            background: white;
+        }
+
+            .footer p {
+                margin: 0.25rem 0;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .navbar {
+                padding: 1rem;
+            }
+
+            .navbar-brand {
+                font-size: 1.5rem;
+            }
+
+            .container {
+                margin: 1rem auto;
+                padding: 0 1rem;
+            }
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+        }
+
+        .container {
+            margin: 1rem auto;
+            padding: 0 1rem;
+        }
+
+        }
+
+        /* Utility classes for dashboard */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+            position: relative;
+        }
+
+            .loading::after {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 40px;
+                height: 40px;
+                margin: -20px 0 0 -20px;
+                border: 3px solid #e2e8f0;
+                border-top-color: #2563eb;
+                border-radius: 50%;
+                animation: spin 1s linear infinite;
+            }
+
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-brain"></i>
+                <span>AI Client Manager</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        @RenderBody()
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; @DateTime.Now.Year - AI Client Manager. Premium minimalist CRM powered by AI.</p>
+            <p style="font-size: 0.9rem; color: #94a3b8;">
+                <i class="fas fa-database"></i> MongoDB Atlas |
+                <i class="fas fa-cloud"></i> Cloud Ready |
+                <i class="fas fa-robot"></i> AI Enhanced |
+                <i class="fas fa-chart-line"></i> Analytics Live
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Debug: Check if Chart.js is loaded
+        console.log('📊 Chart.js loaded:', typeof Chart !== 'undefined');
+
+        // Smooth transitions and UI enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 AI Client Manager loaded successfully');
+
+            // Form validation
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    if (!this.checkValidity()) {
+                        e.preventDefault();
+                        this.classList.add('was-validated');
+                    }
+                });
+            });
+
+            // Priority badge color coding
+            document.querySelectorAll('.priority-badge').forEach(badge => {
+                const text = badge.textContent.toLowerCase();
+                if (text.includes('high')) {
+                    badge.style.background = '#fee2e2';
+                    badge.style.color = '#dc2626';
+                } else if (text.includes('medium')) {
+                    badge.style.background = '#fef3c7';
+                    badge.style.color = '#d97706';
+                } else {
+                    badge.style.background = '#d1fae5';
+                    badge.style.color = '#059669';
+                }
+                badge.style.padding = '0.25rem 0.75rem';
+                badge.style.borderRadius = '20px';
+                badge.style.fontSize = '0.85rem';
+                badge.style.fontWeight = '600';
+                badge.style.display = 'inline-flex';
+                badge.style.alignItems = 'center';
+                badge.style.gap = '5px';
+            });
+
+            // Add active state to current page in navigation
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('a[href]');
+            navLinks.forEach(link => {
+                if (link.getAttribute('href') === currentPath) {
+                    link.style.fontWeight = '600';
+                    link.style.color = '#2563eb';
+                }
+            });
+
+            // Auto-hide alerts after 5 seconds
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    alert.style.opacity = '0';
+                    setTimeout(() => alert.remove(), 300);
+                }, 5000);
+            });
+
+            // Add tooltip functionality
+            const tooltips = document.querySelectorAll('[title]');
+            tooltips.forEach(el => {
+                el.addEventListener('mouseenter', (e) => {
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    tooltip.textContent = e.target.title;
+                    tooltip.style.position = 'absolute';
+                    tooltip.style.background = 'rgba(30, 41, 59, 0.9)';
+                    tooltip.style.color = 'white';
+                    tooltip.style.padding = '0.5rem 0.75rem';
+                    tooltip.style.borderRadius = '6px';
+                    tooltip.style.fontSize = '0.875rem';
+                    tooltip.style.zIndex = '1000';
+                    tooltip.style.pointerEvents = 'none';
+
+                    const rect = e.target.getBoundingClientRect();
+                    tooltip.style.top = (rect.top - 40) + 'px';
+                    tooltip.style.left = (rect.left + (rect.width / 2)) + 'px';
+                    tooltip.style.transform = 'translateX(-50%)';
+
+                    document.body.appendChild(tooltip);
+
+                    e.target._tooltip = tooltip;
+                });
+
+                el.addEventListener('mouseleave', (e) => {
+                    if (e.target._tooltip) {
+                        e.target._tooltip.remove();
+                        delete e.target._tooltip;
+                    }
+                });
+            });
+
+            // Print functionality
+            window.printDashboard = function() {
+                const printContent = document.querySelector('.container').innerHTML;
+                const originalContent = document.body.innerHTML;
+
+                document.body.innerHTML = `
+                    <div style="padding: 2rem; font-family: 'Inter', sans-serif;">
+                        <h1 style="color: #2563eb; margin-bottom: 1rem;">
+                            <i class="fas fa-brain"></i> AI Client Manager Report
+                        </h1>
+                        <p style="color: #64748b; margin-bottom: 2rem;">
+                            Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}
+                        </p>
+                        ${printContent}
+                    </div>
+                `;
+
+                window.print();
+                document.body.innerHTML = originalContent;
+                window.location.reload();
+            };
+        });
+
+        // Global utility function for showing notifications
+        window.showNotification = function(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.right = '20px';
+            notification.style.background = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#2563eb';
+            notification.style.color = 'white';
+            notification.style.padding = '1rem 1.5rem';
+            notification.style.borderRadius = '8px';
+            notification.style.boxShadow = '0 4px 6px rgba(0,0,0,0.1)';
+            notification.style.zIndex = '9999';
+            notification.style.display = 'flex';
+            notification.style.alignItems = 'center';
+            notification.style.gap = '10px';
+            notification.style.animation = 'slideIn 0.3s ease-out';
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+
+                    // Add animation keyframes
+        if (!document.getElementById('notification-animations')) {
+            const style = document.createElement('style');
+            style.id = 'notification-animations';
+            style.textContent = `
+                @@keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @@keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        };
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
